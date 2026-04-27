@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Material Mechanical Properties Explorer</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #111936;
+      --card: rgba(255, 255, 255, 0.09);
+      --card-strong: rgba(255, 255, 255, 0.14);
+      --text: #eef3ff;
+      --muted: #aab7d4;
+      --line: rgba(255, 255, 255, 0.18);
+      --primary: #6ee7f9;
+      --secondary: #a78bfa;
+      --accent: #fbbf24;
+      --danger: #fb7185;
+      --success: #34d399;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(110, 231, 249, 0.24), transparent 34%),
+        radial-gradient(circle at top right, rgba(167, 139, 250, 0.22), transparent 32%),
+        linear-gradient(135deg, #070b18 0%, #0b1020 45%, #121a36 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, black, transparent 75%);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 56px 0 32px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+      min-height: 430px;
+    }
+
+    .hero-copy {
+      animation: fadeUp 0.85s ease both;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--primary);
+      font-size: 0.86rem;
+      letter-spacing: 0.02em;
+      margin-bottom: 18px;
+      backdrop-filter: blur(14px);
+    }
+
+    h1 {
+      font-size: clamp(2.4rem, 7vw, 5rem);
+      line-height: 0.98;
+      letter-spacing: -0.06em;
+      max-width: 840px;
+    }
+
+    .gradient-text {
+      background: linear-gradient(90deg, var(--primary), #c4b5fd, #fde68a);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      line-height: 1.75;
+      max-width: 660px;
+      margin: 22px 0 30px;
+    }
+
+    .search-panel {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: min(660px, 100%);
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .search-icon {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(110,231,249,0.3), rgba(167,139,250,0.25));
+      color: var(--primary);
+      font-size: 1.25rem;
+    }
+
+    input {
+      width: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 1rem;
+      padding: 14px 4px;
+    }
+
+    input::placeholder {
+      color: rgba(238, 243, 255, 0.48);
+    }
+
+    .enter-pill {
+      white-space: nowrap;
+      padding: 10px 13px;
+      border-radius: 14px;
+      color: #101827;
+      background: linear-gradient(135deg, var(--primary), #c4b5fd);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .visual-card {
+      position: relative;
+      min-height: 370px;
+      border: 1px solid var(--line);
+      border-radius: 32px;
+      background: linear-gradient(150deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      animation: floatIn 0.95s ease 0.12s both;
+      backdrop-filter: blur(18px);
+    }
+
+    .visual-card::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      right: -70px;
+      top: -60px;
+      border-radius: 50%;
+      background: rgba(110, 231, 249, 0.22);
+      filter: blur(4px);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(0.3px);
+      animation: drift 5.6s ease-in-out infinite alternate;
+    }
+
+    .orb.one {
+      width: 128px;
+      height: 128px;
+      left: 40px;
+      top: 56px;
+      background: linear-gradient(135deg, var(--primary), transparent);
+    }
+
+    .orb.two {
+      width: 84px;
+      height: 84px;
+      right: 84px;
+      bottom: 86px;
+      background: linear-gradient(135deg, var(--accent), transparent);
+      animation-delay: -1.4s;
+    }
+
+    .mini-chart {
+      position: absolute;
+      inset: auto 28px 28px 28px;
+      padding: 22px;
+      border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(9, 14, 31, 0.62);
+      backdrop-filter: blur(18px);
+    }
+
+    .mini-chart h3 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .bars {
+      display: grid;
+      gap: 11px;
+    }
+
+    .bar {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      animation: fillBar 1.5s ease both;
+    }
+
+    .examples-section {
+      margin-top: 34px;
+      animation: fadeUp 0.9s ease 0.25s both;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .section-head h2 {
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      letter-spacing: -0.03em;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+      max-width: 520px;
+    }
+
+    .material-grid {
+      display: grid;
+      grid-template-columns: repeat( auto-fit, minmax(190px, 1fr) );
+      gap: 16px;
+    }
+
+    .material-card {
+      cursor: pointer;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      min-height: 132px;
+      box-shadow: 0 16px 35px rgba(0,0,0,0.18);
+      transition: transform 0.24s ease, background 0.24s ease, border-color 0.24s ease;
+      backdrop-filter: blur(14px);
+    }
+
+    .material-card:hover {
+      transform: translateY(-6px);
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(110, 231, 249, 0.55);
+    }
+
+    .material-card strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-bottom: 9px;
+    }
+
+    .material-card span {
+      display: inline-block;
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    .material-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      z-index: 50;
+      background: rgba(3, 7, 18, 0.72);
+      backdrop-filter: blur(12px);
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      width: min(920px, 100%);
+      max-height: min(88vh, 850px);
+      overflow: auto;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at top left, rgba(110,231,249,0.16), transparent 35%),
+        linear-gradient(145deg, rgba(20,29,61,0.96), rgba(8,12,28,0.96));
+      box-shadow: 0 34px 90px rgba(0, 0, 0, 0.55);
+      animation: modalPop 0.28s ease both;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 28px 28px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .modal-title {
+      font-size: clamp(1.5rem, 4vw, 2.3rem);
+      letter-spacing: -0.04em;
+    }
+
+    .modal-category {
+      display: inline-flex;
+      margin-bottom: 10px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      color: #07111e;
+      background: linear-gradient(135deg, var(--primary), #c4b5fd);
+      font-weight: 900;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .close-btn {
+      cursor: pointer;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px;
+      color: var(--text);
+      background: rgba(255,255,255,0.08);
+      font-size: 1.3rem;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .close-btn:hover {
+      transform: rotate(90deg) scale(1.04);
+      background: rgba(255,255,255,0.16);
+    }
+
+    .modal-body {
+      padding: 24px 28px 30px;
+    }
+
+    .property-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 20px 0;
+    }
+
+    .property {
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .property label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .property div {
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .description {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.8;
+      margin-top: 12px;
+    }
+
+    .hint {
+      display: inline-flex;
+      margin-top: 18px;
+      color: var(--primary);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .unknown-box {
+      text-align: center;
+      padding: 26px 8px 10px;
+    }
+
+    .unknown-icon {
+      width: 78px;
+      height: 78px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 18px;
+      border-radius: 26px;
+      background: rgba(251, 191, 36, 0.14);
+      color: var(--accent);
+      font-size: 2rem;
+    }
+
+    .curve-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    svg {
+      width: 100%;
+      min-width: 660px;
+      height: auto;
+      border-radius: 24px;
+      background: rgba(255,255,255,0.045);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .svg-label {
+      fill: #eaf2ff;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .svg-small {
+      fill: #aab7d4;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding: 22px 0 6px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes floatIn {
+      from { opacity: 0; transform: translateY(28px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes drift {
+      from { transform: translate(0, 0); }
+      to { transform: translate(16px, -20px); }
+    }
+
+    @keyframes fillBar {
+      from { width: 0; }
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 860px) {
+      .hero {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .visual-card {
+        min-height: 280px;
+      }
+
+      .section-head {
+        align-items: start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        width: min(100% - 22px, 1180px);
+        padding-top: 34px;
+      }
+
+      .search-panel {
+        display: grid;
+        grid-template-columns: 46px 1fr;
+      }
+
+      .enter-pill {
+        grid-column: 1 / -1;
+        text-align: center;
+      }
+
+      .property-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-header,
+      .modal-body {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">Interactive materials database</div>
+        <h1>Material Mechanical Properties <span class="gradient-text">Explorer</span></h1>
+        <p class="subtitle">
+          Search pure elements, compounds, alloys, and composites to compare key mechanical properties and visualize a simplified stress–strain curve.
+        </p>
+
+        <div class="search-panel">
+          <div class="search-icon">⌕</div>
+          <input id="searchInput" type="text" placeholder="Try Al, Steel, SiC, Brass, Glass..." autocomplete="off" />
+          <div class="enter-pill">Press Enter</div>
+        </div>
+      </div>
+
+      <div class="visual-card" aria-hidden="true">
+        <div class="orb one"></div>
+        <div class="orb two"></div>
+        <div class="mini-chart">
+          <h3>Property profile preview</h3>
+          <div class="bars">
+            <div class="bar"><span style="width: 82%"></span></div>
+            <div class="bar"><span style="width: 58%"></span></div>
+            <div class="bar"><span style="width: 72%"></span></div>
+            <div class="bar"><span style="width: 44%"></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="examples-section">
+      <div class="section-head">
+        <div>
+          <h2>Example materials</h2>
+          <p class="note">Click a card to load a material, then press Enter to open its properties. Press Enter again for the curve.</p>
+        </div>
+        <p class="note">Values are approximate and intended for educational use only. Real values vary with grade, processing, temperature, and test method.</p>
+      </div>
+      <div id="materialGrid" class="material-grid"></div>
+    </section>
+  </main>
+
+  <footer>
+    Built as a single-file HTML page for GitHub Pages. Approximate educational values only.
+  </footer>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div id="modalHeaderText"></div>
+        <button class="close-btn" id="closeBtn" aria-label="Close modal">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    /**************************************************************
+     * MATERIAL DATABASE
+     * ------------------------------------------------------------
+     * Each material contains approximate mechanical properties plus
+     * simplified stress-strain shape data used by the SVG curve.
+     * Aliases let users search by names, symbols, or abbreviations.
+     **************************************************************/
+    const materials = {
+      aluminum: {
+        name: "Aluminum",
+        aliases: ["al", "aluminium", "aluminum alloy", "6061 aluminum", "6061"],
+        category: "Light Metal / Alloy",
+        fractureToughness: "22–35 MPa√m",
+        tensileStrength: "90–570 MPa",
+        youngsModulus: "~69 GPa",
+        poisson: "0.32–0.35",
+        description: "A lightweight, corrosion-resistant metal widely used in aircraft, vehicles, packaging, and structures where low density is important.",
+        curve: { elastic: 0.10, yield: 0.36, uts: 0.78, fracture: 0.93, ductility: "ductile" }
+      },
+      steel: {
+        name: "Steel",
+        aliases: ["carbon steel", "mild steel", "stainless steel", "ss", "aisi steel"],
+        category: "Ferrous Alloy",
+        fractureToughness: "50–200 MPa√m",
+        tensileStrength: "400–2000 MPa",
+        youngsModulus: "~200 GPa",
+        poisson: "0.27–0.30",
+        description: "A strong iron-carbon alloy with excellent stiffness, strength, and toughness. Different steel grades can behave very differently.",
+        curve: { elastic: 0.16, yield: 0.43, uts: 0.82, fracture: 0.95, ductility: "ductile" }
+      },
+      copper: {
+        name: "Copper",
+        aliases: ["cu", "pure copper"],
+        category: "Pure Metal",
+        fractureToughness: "40–100 MPa√m",
+        tensileStrength: "200–400 MPa",
+        youngsModulus: "~110–130 GPa",
+        poisson: "0.33–0.36",
+        description: "A ductile, highly conductive metal used for electrical wiring, heat exchangers, and corrosion-resistant components.",
+        curve: { elastic: 0.12, yield: 0.30, uts: 0.72, fracture: 0.96, ductility: "ductile" }
+      },
+      titanium: {
+        name: "Titanium",
+        aliases: ["ti", "titanium alloy", "ti-6al-4v", "ti64"],
+        category: "Light Metal / Alloy",
+        fractureToughness: "44–75 MPa√m",
+        tensileStrength: "240–1100 MPa",
+        youngsModulus: "~105–120 GPa",
+        poisson: "0.31–0.34",
+        description: "A strong, lightweight, corrosion-resistant metal used in aerospace, biomedical implants, and high-performance engineering parts.",
+        curve: { elastic: 0.14, yield: 0.48, uts: 0.80, fracture: 0.90, ductility: "moderate" }
+      },
+      "silicon carbide": {
+        name: "Silicon Carbide",
+        aliases: ["sic", "silicon-carbide", "carborundum"],
+        category: "Ceramic / Compound",
+        fractureToughness: "3–5 MPa√m",
+        tensileStrength: "150–400 MPa",
+        youngsModulus: "~410–450 GPa",
+        poisson: "0.14–0.21",
+        description: "A very hard ceramic compound with high stiffness, thermal stability, and wear resistance, but limited ductility compared with metals.",
+        curve: { elastic: 0.62, yield: 0.62, uts: 0.70, fracture: 0.74, ductility: "brittle" }
+      },
+      brass: {
+        name: "Brass",
+        aliases: ["cu-zn", "cuzn", "yellow brass"],
+        category: "Copper Alloy",
+        fractureToughness: "20–80 MPa√m",
+        tensileStrength: "300–700 MPa",
+        youngsModulus: "~95–110 GPa",
+        poisson: "0.33–0.37",
+        description: "A copper-zinc alloy known for machinability, corrosion resistance, and a balance of strength and ductility.",
+        curve: { elastic: 0.12, yield: 0.38, uts: 0.76, fracture: 0.92, ductility: "ductile" }
+      },
+      glass: {
+        name: "Glass",
+        aliases: ["soda lime glass", "borosilicate", "silica glass"],
+        category: "Amorphous Ceramic",
+        fractureToughness: "0.7–1.0 MPa√m",
+        tensileStrength: "30–100 MPa",
+        youngsModulus: "~50–90 GPa",
+        poisson: "0.20–0.25",
+        description: "A brittle, transparent amorphous solid. It is stiff and chemically stable, but cracks can grow rapidly under tensile stress.",
+        curve: { elastic: 0.58, yield: 0.58, uts: 0.66, fracture: 0.67, ductility: "brittle" }
+      },
+      iron: {
+        name: "Iron",
+        aliases: ["fe", "pure iron"],
+        category: "Pure Metal",
+        fractureToughness: "50–100 MPa√m",
+        tensileStrength: "200–540 MPa",
+        youngsModulus: "~200–215 GPa",
+        poisson: "0.28–0.30",
+        description: "A ferrous metal and the base element of steel. Pure iron is relatively soft compared with many engineered steels.",
+        curve: { elastic: 0.15, yield: 0.34, uts: 0.74, fracture: 0.94, ductility: "ductile" }
+      },
+      nickel: {
+        name: "Nickel",
+        aliases: ["ni", "pure nickel"],
+        category: "Pure Metal",
+        fractureToughness: "100–150 MPa√m",
+        tensileStrength: "350–800 MPa",
+        youngsModulus: "~200 GPa",
+        poisson: "0.29–0.32",
+        description: "A tough, corrosion-resistant metal used in superalloys, coatings, batteries, and high-temperature applications.",
+        curve: { elastic: 0.16, yield: 0.40, uts: 0.79, fracture: 0.91, ductility: "ductile" }
+      },
+      "magnesium alloy": {
+        name: "Magnesium Alloy",
+        aliases: ["mg alloy", "magnesium", "az31", "az91", "mg"],
+        category: "Light Metal / Alloy",
+        fractureToughness: "10–25 MPa√m",
+        tensileStrength: "150–350 MPa",
+        youngsModulus: "~40–45 GPa",
+        poisson: "0.29–0.35",
+        description: "A very low-density alloy family used when weight reduction is critical, though corrosion and forming behavior require careful design.",
+        curve: { elastic: 0.08, yield: 0.31, uts: 0.67, fracture: 0.82, ductility: "moderate" }
+      },
+      "carbon fiber composite": {
+        name: "Carbon Fiber Composite",
+        aliases: ["cfrp", "carbon fiber", "carbon fibre", "carbon fibre composite", "carbon-fiber composite"],
+        category: "Composite",
+        fractureToughness: "20–60 MPa√m, direction-dependent",
+        tensileStrength: "600–3500 MPa, direction-dependent",
+        youngsModulus: "70–300+ GPa, direction-dependent",
+        poisson: "0.20–0.35",
+        description: "A high-strength, low-density composite whose properties strongly depend on fiber direction, layup, matrix, and manufacturing quality.",
+        curve: { elastic: 0.36, yield: 0.56, uts: 0.84, fracture: 0.88, ductility: "composite" }
+      }
+    };
+
+    const searchInput = document.getElementById("searchInput");
+    const materialGrid = document.getElementById("materialGrid");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const modalHeaderText = document.getElementById("modalHeaderText");
+    const modalBody = document.getElementById("modalBody");
+    const closeBtn = document.getElementById("closeBtn");
+
+    let currentMaterial = null;
+    let enterStep = 0;
+
+    /**************************************************************
+     * SEARCH NORMALIZATION
+     * ------------------------------------------------------------
+     * Converts user input into a cleaner key and checks both main
+     * material names and aliases such as Al, Fe, SiC, CFRP, etc.
+     **************************************************************/
+    function normalize(text) {
+      return text.trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function findMaterial(query) {
+      const q = normalize(query);
+      if (!q) return null;
+
+      for (const key in materials) {
+        const material = materials[key];
+        const possibleNames = [key, material.name.toLowerCase(), ...material.aliases.map(a => a.toLowerCase())];
+        if (possibleNames.includes(q)) return material;
+      }
+
+      return null;
+    }
+
+    /**************************************************************
+     * EXAMPLE MATERIAL CARDS
+     * ------------------------------------------------------------
+     * Creates clickable cards. Clicking a card fills the search box,
+     * resets Enter behavior, and immediately opens the property modal.
+     **************************************************************/
+    function renderMaterialCards() {
+      materialGrid.innerHTML = "";
+
+      Object.values(materials).forEach(material => {
+        const card = document.createElement("button");
+        card.className = "material-card";
+        card.type = "button";
+        card.innerHTML = `
+          <span>${material.category}</span>
+          <strong>${material.name}</strong>
+          <p>${material.youngsModulus} Young's modulus</p>
+        `;
+
+        card.addEventListener("click", () => {
+          searchInput.value = material.name;
+          currentMaterial = material;
+          enterStep = 1;
+          showPropertiesModal(material);
+        });
+
+        materialGrid.appendChild(card);
+      });
+    }
+
+    /**************************************************************
+     * MODAL LOGIC
+     * ------------------------------------------------------------
+     * These functions open, close, and populate the modal. The same
+     * modal shell is reused for properties, curves, and unknown input.
+     **************************************************************/
+    function openModal() {
+      modalBackdrop.classList.add("active");
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("active");
+    }
+
+    function showPropertiesModal(material) {
+      modalHeaderText.innerHTML = `
+        <span class="modal-category">${material.category}</span>
+        <h2 id="modalTitle" class="modal-title">${material.name}</h2>
+      `;
+
+      modalBody.innerHTML = `
+        <div class="property-grid">
+          <div class="property">
+            <label>Fracture toughness</label>
+            <div>${material.fractureToughness}</div>
+          </div>
+          <div class="property">
+            <label>Tensile strength</label>
+            <div>${material.tensileStrength}</div>
+          </div>
+          <div class="property">
+            <label>Young's modulus</label>
+            <div>${material.youngsModulus}</div>
+          </div>
+          <div class="property">
+            <label>Poisson's ratio</label>
+            <div>${material.poisson}</div>
+          </div>
+        </div>
+        <p class="description">${material.description}</p>
+        <p class="hint">Press Enter again to view the stress–strain curve.</p>
+      `;
+
+      openModal();
+    }
+
+    function showUnknownModal(query) {
+      modalHeaderText.innerHTML = `
+        <span class="modal-category">Not found</span>
+        <h2 id="modalTitle" class="modal-title">Material not in database</h2>
+      `;
+
+      modalBody.innerHTML = `
+        <div class="unknown-box">
+          <div class="unknown-icon">?</div>
+          <p class="description">
+            Sorry, “${query || "that material"}” is not in the built-in database yet.
+            Try examples like Aluminum, Al, Steel, Fe, SiC, Brass, Glass, Titanium, or CFRP.
+          </p>
+        </div>
+      `;
+
+      currentMaterial = null;
+      enterStep = 0;
+      openModal();
+    }
+
+    function showCurveModal(material) {
+      modalHeaderText.innerHTML = `
+        <span class="modal-category">Stress–strain curve</span>
+        <h2 id="modalTitle" class="modal-title">${material.name}</h2>
+      `;
+
+      modalBody.innerHTML = `
+        <div class="curve-wrap">
+          ${drawStressStrainCurve(material)}
+        </div>
+        <p class="description">
+          This is a simplified educational curve. Actual stress–strain behavior depends on composition, heat treatment, orientation, defects, and testing conditions.
+        </p>
+      `;
+
+      openModal();
+    }
+
+    /**************************************************************
+     * ENTER-KEY BEHAVIOR
+     * ------------------------------------------------------------
+     * First Enter: search material and show properties.
+     * Second Enter: close/replace the properties modal with curve.
+     * After curve is shown, another Enter restarts at properties.
+     **************************************************************/
+    searchInput.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+
+      const query = searchInput.value;
+
+      if (enterStep === 0) {
+        const material = findMaterial(query);
+        if (!material) {
+          showUnknownModal(query.trim());
+          return;
+        }
+
+        currentMaterial = material;
+        enterStep = 1;
+        showPropertiesModal(material);
+        return;
+      }
+
+      if (enterStep === 1 && currentMaterial) {
+        enterStep = 2;
+        showCurveModal(currentMaterial);
+        return;
+      }
+
+      if (enterStep === 2 && currentMaterial) {
+        enterStep = 1;
+        showPropertiesModal(currentMaterial);
+      }
+    });
+
+    closeBtn.addEventListener("click", closeModal);
+
+    modalBackdrop.addEventListener("click", event => {
+      if (event.target === modalBackdrop) closeModal();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeModal();
+    });
+
+    /**************************************************************
+     * STRESS-STRAIN CURVE DRAWING FUNCTION
+     * ------------------------------------------------------------
+     * Uses SVG for crisp, responsive rendering. The curve data is
+     * normalized from 0 to 1. Labels are placed near important regions:
+     * elastic region, yield point, plastic region, UTS, and fracture.
+     **************************************************************/
+    function drawStressStrainCurve(material) {
+      const c = material.curve;
+      const width = 820;
+      const height = 470;
+      const left = 82;
+      const right = 42;
+      const top = 42;
+      const bottom = 74;
+      const plotW = width - left - right;
+      const plotH = height - top - bottom;
+
+      const x = value => left + value * plotW;
+      const y = value => top + (1 - value) * plotH;
+
+      let points;
+
+      if (c.ductility === "brittle") {
+        points = [
+          [0.00, 0.00],
+          [c.elastic * 0.55, 0.48],
+          [c.uts, 0.91],
+          [c.fracture, 0.08]
+        ];
+      } else if (c.ductility === "composite") {
+        points = [
+          [0.00, 0.00],
+          [c.elastic, 0.54],
+          [c.yield, 0.68],
+          [c.uts, 0.92],
+          [c.fracture, 0.26]
+        ];
+      } else {
+        points = [
+          [0.00, 0.00],
+          [c.elastic, 0.46],
+          [c.yield, 0.55],
+          [c.uts, 0.92],
+          [c.fracture, 0.32]
+        ];
+      }
+
+      const svgPoints = points.map(p => `${x(p[0])},${y(p[1])}`).join(" ");
+      const yieldPoint = points[2] || points[1];
+      const utsPoint = c.ductility === "brittle" ? points[2] : points[3];
+      const fracturePoint = points[points.length - 1];
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Simplified stress-strain curve for ${material.name}">
+          <defs>
+            <linearGradient id="curveGradient" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0%" stop-color="#6ee7f9" />
+              <stop offset="55%" stop-color="#a78bfa" />
+              <stop offset="100%" stop-color="#fbbf24" />
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+              <feMerge>
+                <feMergeNode in="coloredBlur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <line x1="${left}" y1="${top + plotH}" x2="${left + plotW}" y2="${top + plotH}" stroke="rgba(255,255,255,0.55)" stroke-width="2" />
+          <line x1="${left}" y1="${top}" x2="${left}" y2="${top + plotH}" stroke="rgba(255,255,255,0.55)" stroke-width="2" />
+
+          ${[0.25, 0.5, 0.75].map(v => `
+            <line x1="${left}" y1="${y(v)}" x2="${left + plotW}" y2="${y(v)}" stroke="rgba(255,255,255,0.08)" />
+            <line x1="${x(v)}" y1="${top}" x2="${x(v)}" y2="${top + plotH}" stroke="rgba(255,255,255,0.08)" />
+          `).join("")}
+
+          <polyline points="${svgPoints}" fill="none" stroke="url(#curveGradient)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" />
+
+          <circle cx="${x(yieldPoint[0])}" cy="${y(yieldPoint[1])}" r="7" fill="#6ee7f9" />
+          <circle cx="${x(utsPoint[0])}" cy="${y(utsPoint[1])}" r="7" fill="#fbbf24" />
+          <circle cx="${x(fracturePoint[0])}" cy="${y(fracturePoint[1])}" r="7" fill="#fb7185" />
+
+          <line x1="${x(yieldPoint[0])}" y1="${y(yieldPoint[1])}" x2="${x(yieldPoint[0]) - 52}" y2="${y(yieldPoint[1]) - 60}" stroke="rgba(110,231,249,0.75)" stroke-width="1.5" />
+          <text x="${x(yieldPoint[0]) - 142}" y="${y(yieldPoint[1]) - 66}" class="svg-label">Yield point</text>
+
+          <line x1="${x(utsPoint[0])}" y1="${y(utsPoint[1])}" x2="${x(utsPoint[0]) + 36}" y2="${y(utsPoint[1]) - 52}" stroke="rgba(251,191,36,0.75)" stroke-width="1.5" />
+          <text x="${x(utsPoint[0]) + 42}" y="${y(utsPoint[1]) - 58}" class="svg-label">Ultimate tensile strength</text>
+
+          <line x1="${x(fracturePoint[0])}" y1="${y(fracturePoint[1])}" x2="${x(fracturePoint[0]) - 82}" y2="${y(fracturePoint[1]) + 34}" stroke="rgba(251,113,133,0.8)" stroke-width="1.5" />
+          <text x="${x(fracturePoint[0]) - 190}" y="${y(fracturePoint[1]) + 42}" class="svg-label">Fracture point</text>
+
+          <rect x="${left + 18}" y="${top + plotH - 82}" width="180" height="42" rx="14" fill="rgba(110,231,249,0.12)" stroke="rgba(110,231,249,0.24)" />
+          <text x="${left + 34}" y="${top + plotH - 56}" class="svg-label">Elastic region</text>
+
+          <rect x="${left + plotW * 0.48}" y="${top + plotH * 0.50}" width="178" height="42" rx="14" fill="rgba(167,139,250,0.13)" stroke="rgba(167,139,250,0.26)" />
+          <text x="${left + plotW * 0.48 + 18}" y="${top + plotH * 0.50 + 27}" class="svg-label">Plastic region</text>
+
+          <text x="${left + plotW / 2 - 25}" y="${height - 24}" class="svg-label">Strain</text>
+          <text x="24" y="${top + plotH / 2 + 18}" class="svg-label" transform="rotate(-90 24 ${top + plotH / 2 + 18})">Stress</text>
+
+          <text x="${left}" y="${height - 48}" class="svg-small">0</text>
+          <text x="${left + plotW - 24}" y="${height - 48}" class="svg-small">higher strain</text>
+          <text x="${left + 10}" y="${top + 18}" class="svg-small">higher stress</text>
+        </svg>
+      `;
+    }
+
+    renderMaterialCards();
+  </script>
+</body>
+</html>
